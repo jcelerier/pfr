@@ -9,6 +9,7 @@
 
 #include <boost/pfr/detail/config.hpp>
 
+#include <memory>       // std::addressof
 #include <type_traits>
 #include <utility>      // metaprogramming stuff
 #include <boost/pfr/detail/rvalue_t.hpp>
