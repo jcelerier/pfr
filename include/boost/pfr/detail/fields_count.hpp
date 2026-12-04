@@ -29,9 +29,17 @@ namespace boost { namespace pfr { namespace detail {
 ///////////////////// Structure that can be converted to reference to anything
 struct ubiq_lref_constructor {
     std::size_t ignore;
+#if __cplusplus >= 202002L
+    // Avoid instantiating constexpr copy constructors (e.g. vector<unique_ptr>)
+    // while probing value fields. The lvalue overload still handles references.
+    template <class Type> operator Type() const && noexcept {
+        return detail::unsafe_declval<Type>();
+    }
+#else
     template <class Type> constexpr operator Type&() const && noexcept {  // tweak for template_unconstrained.cpp like cases
         return detail::unsafe_declval<Type&>();
     }
+#endif
 
     template <class Type> constexpr operator Type&() const & noexcept {  // tweak for optional_chrono.cpp like cases
         return detail::unsafe_declval<Type&>();
@@ -105,11 +113,18 @@ constexpr bool static_assert_non_inherited() noexcept {
 
 template <class Derived>
 struct ubiq_lref_base_asserting {
+#if __cplusplus >= 202002L
+    template <class Type> operator Type() const &&
+        noexcept(detail::static_assert_non_inherited<Derived, Type>()) {
+        return detail::unsafe_declval<Type>();
+    }
+#else
     template <class Type> constexpr operator Type&() const &&  // tweak for template_unconstrained.cpp like cases
         noexcept(detail::static_assert_non_inherited<Derived, Type>())  // force the computation of assert function
     {
         return detail::unsafe_declval<Type&>();
     }
+#endif
 
     template <class Type> constexpr operator Type&() const &  // tweak for optional_chrono.cpp like cases
         noexcept(detail::static_assert_non_inherited<Derived, Type>())  // force the computation of assert function

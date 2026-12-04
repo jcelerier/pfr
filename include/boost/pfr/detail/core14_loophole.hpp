@@ -97,8 +97,17 @@ struct loophole_ubiq_lref {
     template<class U, std::size_t M> static std::size_t ins(...);
     template<class U, std::size_t M, std::size_t = sizeof(loophole(tag<T,M>{})) > static char ins(int);
 
+#if __cplusplus >= 202002L
+    // As in fields_count, probe values without instantiating a constexpr copy.
+    template<class U, std::size_t = sizeof(fn_def_lref<T, U, N, sizeof(ins<U, N>(0)) == sizeof(char)>)>
+    operator U() const&& noexcept { return detail::unsafe_declval<U>(); }
+
+    template<class U, std::size_t = sizeof(fn_def_lref<T, U, N, sizeof(ins<U, N>(0)) == sizeof(char)>)>
+    operator U&() const& noexcept { return detail::unsafe_declval<U&>(); }
+#else
     template<class U, std::size_t = sizeof(fn_def_lref<T, U, N, sizeof(ins<U, N>(0)) == sizeof(char)>)>
     constexpr operator U&() const&& noexcept; // `const&&` here helps to avoid ambiguity in loophole instantiations. optional_like test validate that behavior.
+#endif
 };
 
 template <class T, std::size_t N>

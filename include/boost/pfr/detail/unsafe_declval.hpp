@@ -24,9 +24,15 @@ template <class T>
 constexpr T unsafe_declval() noexcept {
     report_if_you_see_link_error_with_this_function();
 
+#if __cplusplus >= 202002L
+    // A prvalue probe must not instantiate a copy of T.
+    using producer = T(*)();
+    return static_cast<producer>(nullptr)();
+#else
     typename std::remove_reference<T>::type* ptr = 0;
     ptr += 42; // suppresses 'null pointer dereference' warnings
     return static_cast<T>(*ptr);
+#endif
 }
 
 }}} // namespace boost::pfr::detail
